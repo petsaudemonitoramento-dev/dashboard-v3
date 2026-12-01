@@ -7,7 +7,7 @@ test("feedback global não intercepta ativação e respeita controles desativado
   const more = page.getByRole("button", { name: "Mais filtros" });
   await expect(more).toBeVisible();
   const ack = await more.evaluate(button => {
-    button.click();
+    (button as HTMLButtonElement).click();
     return button.dataset.pressFeedback;
   });
   expect(ack).toBe("true");
@@ -17,6 +17,7 @@ test("feedback global não intercepta ativação e respeita controles desativado
   await expect(more).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator('select[name="ubs"]')).not.toBeVisible();
+  await expect(more).not.toHaveAttribute("data-press-feedback", "true");
   const disabled = await more.evaluate(button => {
     const control = button as HTMLButtonElement;
     control.disabled = true;
