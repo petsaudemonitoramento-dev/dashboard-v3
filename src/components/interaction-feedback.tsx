@@ -11,7 +11,7 @@ export function InteractionFeedback() {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
       const target = event.target.closest(ACTION);
       if (!(target instanceof HTMLElement) || target.closest('[inert],[aria-disabled="true"],[disabled]') || target.matches(":disabled")) return;
-      if (target instanceof HTMLLabelElement && target.control?.disabled) return;
+      if (target instanceof HTMLLabelElement && target.control?.matches(":disabled")) return;
       const previous = timers.get(target);
       if (previous !== undefined) clearTimeout(previous);
       target.dataset.pressFeedback = "true";
