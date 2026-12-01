@@ -1,3 +1,5 @@
+import { competencyError } from "@/lib/siaps/competency-dates";
+
 export type DashboardSearchParams = Record<
   string,
   string | string[] | undefined
@@ -55,7 +57,7 @@ function competencyMonth(value: string) {
 }
 
 function availableCompetencies(values: readonly string[]) {
-  return [...new Set(values.map(competencyMonth).filter((value): value is string => value !== null))]
+  return [...new Set(values.map(competencyMonth).filter((value): value is string => value !== null && !competencyError(`${value}-01`)))]
     .sort();
 }
 

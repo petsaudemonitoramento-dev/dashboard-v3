@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import * as Sentry from "@sentry/nextjs";
 
+import { competencyError, isHistoricalCompetency } from "@/lib/siaps/competency-dates";
 import { requireDataManager } from "@/lib/auth/guards";
 import { importErrorResponse } from "@/lib/http/import-errors";
 import { readJsonRequestBody } from "@/lib/http/request-body";
@@ -19,6 +20,8 @@ const payloadSchema = z.object({
     .refine(v => /^[^\\/\0]+\.xlsx$/i.test(v), "Nome de arquivo inválido."),
   fileSha256: z.string().regex(/^[a-f0-9]{64}$/),
   competency: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])-01$/),
+  detectedCompetency: z.string().optional(),
+  historicalConfirmed: z.boolean().optional(),
   rows: compactRowsSchema.min(1),
   schemaSignature: z.string().max(4000).optional().default(""),
   previewId: z.string().uuid().optional(),
@@ -59,6 +62,14 @@ export async function POST(request: Request) {
   try {
     const context = await requireDataManager();
     const payload = payloadSchema.parse(await readJsonRequestBody(request));
+    const dateError = competencyError(payload.competency);
+    if (dateError) return NextResponse.json({ error: dateError, code: "invalid_competency" }, { status: 400 });
+    if (payload.detectedCompetency && payload.detectedCompetency !== payload.competency) {
+      return NextResponse.json({ error: "A competência informada não corresponde à detectada no arquivo.", code: "competency_mismatch" }, { status: 400 });
+    }
+    if (payload.mode === "publish" && isHistoricalCompetency(payload.competency) && !payload.historicalConfirmed) {
+      return NextResponse.json({ error: "Confirme a importação histórica antes de publicar.", code: "historical_confirmation_required" }, { status: 400 });
+    }
     validateCompactSiapsRows(payload.rows);
     const privileged = createPrivilegedClient();
     // Competência, ID do editor e permissões são conferidos outra vez no Postgres.
