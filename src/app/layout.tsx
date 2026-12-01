@@ -4,6 +4,7 @@ import "@fontsource/clear-sans/400.css";
 import "@fontsource/clear-sans/500.css";
 import "@fontsource/clear-sans/700.css";
 import "./globals.css";
+import { InteractionFeedback } from "../components/interaction-feedback";
 import "./brand-system.css";
 import "./auth-motion.css";
 import "./auth-reference-fidelity.css";
@@ -11,6 +12,7 @@ import "./postlogin-identity.css";
 import "./postlogin-readability.css";
 import "./postlogin-header-fidelity.css";
 
+import "./interaction-feedback.css";
 export const metadata: Metadata = {
   applicationName: "MAE APS",
   title: "MAE APS",
@@ -36,7 +38,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body><InteractionFeedback />{children}</body>
     </html>
   );
 }
