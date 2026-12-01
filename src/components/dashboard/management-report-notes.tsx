@@ -208,8 +208,8 @@ export function ManagementReportAndNotes({
         <div className="management-notes-controls">
           <small>Não registre nomes nem informações identificáveis de pacientes. {note.length}/2000 caracteres</small>
           <div>
-            <button type="button" onClick={() => update("delete")} disabled={!notesAvailable || pending}><Trash2 className="size-4" /> Limpar</button>
-            <button type="button" className="management-notes-save" onClick={() => update("save")} disabled={!notesAvailable || pending}><Save className="size-4" /> {pending ? "Salvando..." : "Salvar anotação"}</button>
+            <button type="button" onClick={() => update("delete")} aria-busy={pending} disabled={!notesAvailable || pending}><Trash2 className="size-4" /> Limpar</button>
+            <button type="button" className="management-notes-save" onClick={() => update("save")} aria-busy={pending} disabled={!notesAvailable || pending}><Save className="size-4" /> {pending ? "Salvando..." : "Salvar anotação"}</button>
           </div>
         </div>
         <p role="status" aria-live="polite" className="management-notes-message">

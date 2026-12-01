@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { SubmitButton } from "@/components/forms/submit-button";
 
 import { requireAdministrator } from "@/lib/auth/guards";
 import { enforceRouteGuard } from "@/lib/auth/route-guard";
@@ -66,7 +67,7 @@ export default async function ImportScopesPage({
                 <input type="hidden" name="target" value={editor.user_id}/>
                 <input type="hidden" name="scope" value={item.scope_kind}/>
                 {item.ine && <input type="hidden" name="ine" value={item.ine}/>}
-                <button type="submit" className="text-xs font-semibold text-red-700 underline">Revogar</button>
+                <SubmitButton label="Revogar" pendingLabel="Revogando…" className="text-xs font-semibold text-red-700 underline" />
               </form>)}
               {!assigned.length && <span className="text-xs text-slate-500">Nenhuma equipe autorizada.</span>}
             </div>
@@ -89,7 +90,7 @@ export default async function ImportScopesPage({
                 <input type="checkbox" name="confirmMunicipality" value="yes"/>
                 Confirmo se escolher acesso ao município inteiro.
               </label>
-              <button className="primary-button" type="submit">Conceder acesso</button>
+              <SubmitButton label="Conceder acesso" pendingLabel="Concedendo…" />
             </form>
           </article>;
         })}

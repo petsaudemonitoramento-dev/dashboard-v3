@@ -49,7 +49,9 @@ export function ImportWizard() {
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [duplicate, setDuplicate] = useState<CheckResponse["duplicate"]>(null);
   const [schemaChanges, setSchemaChanges] = useState<CheckResponse["schemaChanges"]>(null);
-  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<"read" | "analyze" | "publish" | null>(null);
+  const busy = stage !== null;
+  const busyLabel = stage === "read" ? "Lendo planilha…" : stage === "analyze" ? "Analisando duplicidades e permissões…" : stage === "publish" ? "Publicando conciliação…" : "";
   const [result, setResult] = useState<{ message: string; ok: boolean } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -86,7 +88,8 @@ export function ImportWizard() {
 
   async function selectFile(file?: File) {
     if (!file) return;
-    setBusy(true); setResult(null); setPreflight(null); setDuplicate(null); setSchemaChanges(null); setParsed(null);
+    if (busy) return;
+    setStage("read"); setResult(null); setPreflight(null); setDuplicate(null); setSchemaChanges(null); setParsed(null);
     setFilename(file.name); setHash(""); setCompetency(""); setHistoricalConfirmed(false);
     try {
       if (!/\.xlsx$/i.test(file.name)) throw new Error("Selecione um arquivo com extensão .xlsx.");
@@ -108,23 +111,24 @@ export function ImportWizard() {
         competency: null, rows: [], errors: [error instanceof Error ? error.message : "Falha ao ler o arquivo."],
         warnings: [], headerRow: null,
       });
-    } finally { setBusy(false); }
+    } finally { setStage(null); }
   }
 
   async function analyze() {
-    setBusy(true); setResult(null); setPreflight(null); setDuplicate(null); setSchemaChanges(null);
+    if (busy) return;
+    setStage("analyze"); setResult(null); setPreflight(null); setDuplicate(null); setSchemaChanges(null);
     try {
       const response = await post<CheckResponse>(payload("check"));
       setPreflight(response.preview); setDuplicate(response.duplicate ?? null);
       setSchemaChanges(response.schemaChanges ?? null);
     } catch (error) {
       setResult({ message: error instanceof Error ? error.message : "Falha na análise.", ok: false });
-    } finally { setBusy(false); }
+    } finally { setStage(null); }
   }
 
   async function publish() {
     if (!preflight?.previewId || preflight.conflicts || preflight.unauthorized || busy || dateError || (historical && !historicalConfirmed)) return;
-    setBusy(true); setResult(null);
+    setStage("publish"); setResult(null);
     try {
       const response = await post<PublishResponse>(payload("publish", preflight.previewId));
       setResult({
@@ -138,7 +142,7 @@ export function ImportWizard() {
     } catch (error) {
       setPreflight(null); // obriga reanálise após erro ou concorrência
       setResult({ message: error instanceof Error ? error.message : "Falha na publicação.", ok: false });
-    } finally { setBusy(false); }
+    } finally { setStage(null); }
   }
 
   const canAnalyze = Boolean(parsed?.rows.length && !parsed?.errors.length && !dateError && !busy);
@@ -151,9 +155,9 @@ export function ImportWizard() {
       <h2>Conciliação segura de equipes C3</h2>
       <p>Reconheça a estrutura e compare cada INE antes de publicar. Importações parciais não substituem a competência inteira.</p>
     </div>
-    <span className="sr-only" aria-live="polite">{busy ? "Analisando arquivo." : "Pronto para interação."}</span>
+    <p role="status" aria-live="polite" className={busy ? "interaction-operation-status" : "sr-only"}>{busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}{busy ? busyLabel : "Pronto para interação."}</p>
 
-    {!result?.ok && <label className="upload-dropzone flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center">
+    {!result?.ok && <label data-click-feedback className="upload-dropzone flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center">
       {busy ? <LoaderCircle aria-hidden="true" className="mb-3 size-9 animate-spin" /> : <UploadCloud aria-hidden="true" className="mb-3 size-9" />}
       <strong>Selecione a planilha XLSX do SIAPS</strong>
       <span className="mt-1 text-sm text-slate-700">Nenhum dado é gravado durante a leitura local ou a análise.</span>
@@ -210,9 +214,9 @@ export function ImportWizard() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <small className="break-all text-slate-500">SHA-256: {hash}</small>
-        <button type="button" className="primary-button" disabled={!canAnalyze}
+        <button type="button" className="primary-button" aria-busy={stage === "analyze"} disabled={!canAnalyze}
           onClick={() => void analyze()}>
-          <ShieldCheck aria-hidden="true" className="mr-2 inline size-4"/> Analisar duplicidades e permissões
+          {stage === "analyze" ? <LoaderCircle aria-hidden="true" className="mr-2 inline size-4 animate-spin"/> : <ShieldCheck aria-hidden="true" className="mr-2 inline size-4"/>} {stage === "analyze" ? "Analisando…" : "Analisar duplicidades e permissões"}
         </button>
       </div>
 
@@ -242,8 +246,8 @@ export function ImportWizard() {
           Outros <strong>{preflight.identical}</strong> permanecerão inalterados.
           A ausência de equipes na planilha não remove dados existentes.
         </p>}
-        <button type="button" className="primary-button" disabled={!canPublish}
-          onClick={() => void publish()}>{preflight.new ? "Confirmar inclusão segura" : "Registrar verificação sem alterações"}</button>
+        <button type="button" className="primary-button" aria-busy={stage === "publish"} disabled={!canPublish}
+          onClick={() => void publish()}>{stage === "publish" ? <><LoaderCircle aria-hidden="true" className="mr-2 inline size-4 animate-spin"/> Publicando…</> : preflight.new ? "Confirmar inclusão segura" : "Registrar verificação sem alterações"}</button>
       </section>}
     </>}
     {result?.ok && <div ref={successRef} tabIndex={-1} className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 sm:p-6">
