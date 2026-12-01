@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { validReportPeriod } from "@/lib/siaps/competency-dates";
 import { requireDashboardAccess } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +30,7 @@ export async function managePrivateNote(
     return { ok: false, body: "", message: "Anotação inválida ou acima do limite de 2.000 caracteres." };
   }
   const { periodStart, periodEnd, operation } = parsed.data;
-  if (periodEnd < periodStart) {
+  if (operation === "save" && !validReportPeriod(periodStart, periodEnd)) {
     return { ok: false, body: "", message: "Período inválido." };
   }
   const body = parsed.data.body.trim();

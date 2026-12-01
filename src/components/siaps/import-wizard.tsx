@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, LoaderCircle, ShieldCheck, UploadCloud, Plus } from "lucide-react";
 
+import { MIN_COMPETENCY, currentCompetency, competencyError, isHistoricalCompetency } from "@/lib/siaps/competency-dates";
 import { compactSiapsRow, parseSiapsWorkbook, sha256Hex, type SiapsParseResult } from "@/lib/siaps/parser";
 import { readImportApiResponse, SIAPS_REQUEST_TOO_LARGE_MESSAGE, SIAPS_XLSX_TOO_LARGE_MESSAGE } from "@/lib/siaps/errors";
 import { MAX_SIAPS_REQUEST_BYTES, MAX_SIAPS_XLSX_BYTES, utf8ByteLength } from "@/lib/siaps/limits";
@@ -34,7 +35,7 @@ async function post<T>(payload: unknown): Promise<T> {
   });
   return readImportApiResponse<T>(response, "Não foi possível conciliar a importação.");
 }
-const MONTH = /^20\d{2}-(0[1-9]|1[0-2])-01$/;
+
 
 export function ImportWizard() {
   const router = useRouter();
@@ -42,6 +43,9 @@ export function ImportWizard() {
   const [hash, setHash] = useState("");
   const [parsed, setParsed] = useState<SiapsParseResult | null>(null);
   const [competency, setCompetency] = useState("");
+  const [historicalConfirmed, setHistoricalConfirmed] = useState(false);
+  const dateError = competencyError(competency) ?? (parsed?.competency && parsed.competency !== competency ? "A competência informada não corresponde à detectada no arquivo." : null);
+  const historical = isHistoricalCompetency(competency);
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [duplicate, setDuplicate] = useState<CheckResponse["duplicate"]>(null);
   const [schemaChanges, setSchemaChanges] = useState<CheckResponse["schemaChanges"]>(null);
@@ -63,14 +67,17 @@ export function ImportWizard() {
   function startNewImport() {
     if (busy) return;
     focusFileOnReset.current = true;
-    setFilename(""); setHash(""); setParsed(null); setCompetency("");
+    setFilename(""); setHash(""); setParsed(null); setCompetency(""); setHistoricalConfirmed(false);
     setPreflight(null); setDuplicate(null); setSchemaChanges(null); setResult(null);
   }
 
   function payload(mode: "check" | "publish", previewId?: string) {
-    if (!parsed?.rows.length || !MONTH.test(competency)) throw new Error("Selecione um arquivo válido e informe a competência.");
+    if (!parsed?.rows.length || dateError) throw new Error(dateError ?? "Selecione um arquivo válido e informe a competência.");
+    if (mode === "publish" && historical && !historicalConfirmed) throw new Error("Confirme a importação histórica.");
     return {
       mode, filename, fileSha256: hash, competency,
+      ...(parsed.competency ? { detectedCompetency: parsed.competency } : {}),
+      historicalConfirmed,
       rows: parsed.rows.map(compactSiapsRow),
       schemaSignature: parsed.schema?.headerSignature ?? "",
       ...(previewId ? { previewId } : {}),
@@ -80,7 +87,7 @@ export function ImportWizard() {
   async function selectFile(file?: File) {
     if (!file) return;
     setBusy(true); setResult(null); setPreflight(null); setDuplicate(null); setSchemaChanges(null); setParsed(null);
-    setFilename(file.name); setHash(""); setCompetency("");
+    setFilename(file.name); setHash(""); setCompetency(""); setHistoricalConfirmed(false);
     try {
       if (!/\.xlsx$/i.test(file.name)) throw new Error("Selecione um arquivo com extensão .xlsx.");
       if (file.type && file.type !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") throw new Error("Tipo incompatível com XLSX.");
@@ -116,7 +123,7 @@ export function ImportWizard() {
   }
 
   async function publish() {
-    if (!preflight?.previewId || preflight.conflicts || preflight.unauthorized || busy) return;
+    if (!preflight?.previewId || preflight.conflicts || preflight.unauthorized || busy || dateError || (historical && !historicalConfirmed)) return;
     setBusy(true); setResult(null);
     try {
       const response = await post<PublishResponse>(payload("publish", preflight.previewId));
@@ -134,8 +141,8 @@ export function ImportWizard() {
     } finally { setBusy(false); }
   }
 
-  const canAnalyze = Boolean(parsed?.rows.length && !parsed?.errors.length && MONTH.test(competency) && !busy);
-  const canPublish = Boolean(preflight?.previewId && !preflight.conflicts && !preflight.unauthorized && !busy);
+  const canAnalyze = Boolean(parsed?.rows.length && !parsed?.errors.length && !dateError && !busy);
+  const canPublish = Boolean(preflight?.previewId && !preflight.conflicts && !preflight.unauthorized && !busy && !dateError && (!historical || historicalConfirmed));
   const count = parsed?.rows.length ?? 0;
 
   return <section className="panel space-y-5" aria-busy={busy}>
@@ -163,8 +170,9 @@ export function ImportWizard() {
         </div>
         <div className="metric-card">
           <label htmlFor="siaps-competency">Competência</label>
-          <input id="siaps-competency" className="field mt-2 w-full" type="date" value={competency}
+          <input id="siaps-competency" className="field mt-2 w-full" type="date" value={competency} min={MIN_COMPETENCY} max={currentCompetency()} disabled={busy || Boolean(parsed.competency)} aria-invalid={Boolean(dateError)}
             onChange={event => {
+              setHistoricalConfirmed(false);
               setCompetency(event.target.value ? `${event.target.value.slice(0,7)}-01` : "");
               setPreflight(null); setDuplicate(null); setSchemaChanges(null); setResult(null);
             }} />
@@ -176,6 +184,12 @@ export function ImportWizard() {
           <small>{parsed.errors.length} erros · {parsed.warnings.length} avisos</small>
         </div>
       </div>
+      {dateError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{dateError}</p>}
+      {historical && !dateError && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+        <strong>Importação de dados históricos</strong>
+        <p>Esta competência tem mais de dois anos. Confira o período e a metodologia do indicador antes de publicar.</p>
+        <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={historicalConfirmed} disabled={busy} onChange={event => setHistoricalConfirmed(event.target.checked)} /> Confirmo a competência histórica.</label>
+      </div>}
       {!!parsed.errors.length && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
         <strong>Erros que impedem a importação</strong>
         <ul className="mt-2 list-disc pl-5">{parsed.errors.slice(0,20).map((item,i)=><li key={i}>{item}</li>)}</ul>

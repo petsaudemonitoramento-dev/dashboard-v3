@@ -112,7 +112,7 @@ export default async function globalSetup() {
         await transaction`
           insert into core.establishments
             (cnes, name, establishment_type, active, first_seen_competency, last_seen_competency)
-          values (${row[1]}, ${row[2]}, ${row[3]}, true, '2099-01-01', '2099-01-01')
+          values (${row[1]}, ${row[2]}, ${row[3]}, true, '2026-01-01', '2026-01-01')
           on conflict (cnes) do update
             set name = excluded.name,
                 establishment_type = excluded.establishment_type,
@@ -121,7 +121,7 @@ export default async function globalSetup() {
         await transaction`
           insert into core.teams
             (ine, name, team_type, active, first_seen_competency, last_seen_competency)
-          values (${row[4]}, ${row[5]}, ${row[6]}, true, '2099-01-01', '2099-01-01')
+          values (${row[4]}, ${row[5]}, ${row[6]}, true, '2026-01-01', '2026-01-01')
           on conflict (ine) do update
             set name = excluded.name,
                 team_type = excluded.team_type,
@@ -138,13 +138,13 @@ export default async function globalSetup() {
       await transaction`
         insert into core.establishment_district_history
           (establishment_id, district_id, valid_from, source, notes)
-        select id, 31001, '2099-01-01', 'e2e', 'Fixture Playwright local'
+        select id, 31001, '2026-01-01', 'e2e', 'Fixture Playwright local'
         from core.establishments where cnes = '9990001'
       `;
       await transaction`
         insert into core.establishment_district_history
           (establishment_id, district_id, valid_from, source, notes)
-        select id, 31002, '2099-01-01', 'e2e', 'Fixture Playwright local'
+        select id, 31002, '2026-01-01', 'e2e', 'Fixture Playwright local'
         from core.establishments where cnes = '9990002'
       `;
     });
@@ -152,7 +152,7 @@ export default async function globalSetup() {
     const metadata = {
       filename: "e2e-dashboard-seed.xlsx",
       file_sha256: SEED_HASH,
-      competency: "2099-01-01",
+      competency: "2026-01-01",
       indicator_code: "C3",
       indicator_name: "Cuidado na Gestação e Puerpério",
       municipality_ibge: "250400",

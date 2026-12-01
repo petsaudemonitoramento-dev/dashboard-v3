@@ -1,5 +1,7 @@
 "use client";
 
+import { validReportPeriod } from "@/lib/siaps/competency-dates";
+
 import Image from "next/image";
 import { FileText, Printer, Save, Trash2, X, StickyNote } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
@@ -134,6 +136,7 @@ export function ManagementReportAndNotes({
   const [pending, startTransition] = useTransition();
   const previewRef = useRef<HTMLDivElement>(null);
   const printableNotes = includeNotes ? note : "";
+  const canReport = validReportPeriod(data.periodStart, data.periodEnd) && data.competencies > 0;
 
   function update(operation: "save" | "delete") {
     if (!notesAvailable) return;
@@ -150,6 +153,7 @@ export function ManagementReportAndNotes({
   }
 
   function print() {
+    if (!canReport) { setStatus("Selecione um período válido com dados disponíveis."); return; }
     // IMPORTANTE: imprimir no MESMO evento de clique, sem await, setTimeout
     // ou setState prévio. Navegadores podem bloquear window.print() quando
     // o gesto do usuário se perde durante img.decode() ou outro Promise.
@@ -179,8 +183,9 @@ export function ManagementReportAndNotes({
           <input type="checkbox" checked={includeNotes} onChange={(event) => setIncludeNotes(event.target.checked)} />
           Incluir minhas anotações pessoais no PDF
         </label>
-        <button type="button" className="management-report-primary" onClick={() => setPreview(true)}>Pré-visualizar relatório</button>
-        <button type="button" className="management-report-secondary" onClick={print}>Imprimir / salvar PDF</button>
+        <button type="button" className="management-report-primary" disabled={!canReport} onClick={() => setPreview(true)}>Pré-visualizar relatório</button>
+        <button type="button" className="management-report-secondary" disabled={!canReport} onClick={print}>Imprimir / salvar PDF</button>
+        {!canReport && <p role="status">Selecione um período válido com dados disponíveis.</p>}
         <small>Use “Salvar como PDF” na janela de impressão do navegador. A exportação preserva o recorte atual.</small>
       </article>
 

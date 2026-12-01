@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { signIn } from "./support/auth";
 
-const COMPETENCY = "2099-01";
+const COMPETENCY = "2026-01";
 
 function dashboardUrl(district = "all", ubs = "all", team = "all") {
   return `/sistema/gestao?inicio=${COMPETENCY}&fim=${COMPETENCY}&distrito=${district}&ubs=${ubs}&equipe=${team}`;

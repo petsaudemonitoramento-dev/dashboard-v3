@@ -72,3 +72,39 @@ test("bloqueia publicação de equipes com conflito e fora do escopo", async ({ 
   await expect(page.getByText("Publicação bloqueada por segurança.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirmar inclusão segura" })).toBeDisabled();
 });
+
+
+test("bloqueia competência anterior ao limite e competência futura", async ({ page }) => {
+  for (const [competency, message] of [
+    ["01/2006", "A competência mínima suportada é janeiro de 2016."],
+    ["12/2098", "Não é possível utilizar competências futuras."],
+  ]) {
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "e2e-invalid-competency.xlsx", mimeType: XLSX_MIME, buffer: validWorkbook(competency),
+    });
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Analisar duplicidades e permissões" })).toBeDisabled();
+  }
+});
+
+test("permite competência histórica somente após confirmação explícita", async ({ page }) => {
+  await page.route("**/api/importacoes", async route => {
+    const body = route.request().postDataJSON() as { mode: string; historicalConfirmed?: boolean };
+    if (body.mode === "publish") expect(body.historicalConfirmed).toBe(true);
+    await route.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify(body.mode === "check"
+        ? { preview: { previewId: "11111111-1111-4111-8111-111111111111", new: 1, identical: 0, conflicts: 0, unauthorized: 0, details: [] } }
+        : { status: "publicado", added: 1, unchanged: 0 }) });
+  });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "e2e-historical.xlsx", mimeType: XLSX_MIME, buffer: validWorkbook("03/2023"),
+  });
+  await expect(page.getByText("Importação de dados históricos", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Analisar duplicidades e permissões" }).click();
+  const publish = page.getByRole("button", { name: "Confirmar inclusão segura" });
+  await expect(publish).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Confirmo a competência histórica." }).check();
+  await expect(publish).toBeEnabled();
+  await publish.click();
+  await expect(page.getByRole("heading", { name: "Importação finalizada" })).toBeVisible();
+});

@@ -252,7 +252,7 @@ export function ManagementDashboardFilters({
             }, event.currentTarget.name)}
             value={selection.start}
           >
-            {competencies.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            {competencies.map((item) => <option key={item.value} value={item.value} disabled={Boolean(selection.end && item.value > selection.end)}>{item.label}</option>)}
           </select>
           <span aria-hidden="true">–</span>
           <label className="sr-only" htmlFor="dashboard-fim">Fim do período</label>
@@ -266,7 +266,7 @@ export function ManagementDashboardFilters({
             }, event.currentTarget.name)}
             value={selection.end}
           >
-            {competencies.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            {competencies.map((item) => <option key={item.value} value={item.value} disabled={Boolean(selection.start && item.value < selection.start)}>{item.label}</option>)}
           </select>
         </div>
       </div>

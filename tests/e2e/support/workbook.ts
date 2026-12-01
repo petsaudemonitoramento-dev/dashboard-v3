@@ -23,11 +23,11 @@ const HEADER = [
   "Razão oficial",
 ];
 
-export function validWorkbook() {
+export function validWorkbook(competency = "02/2026") {
   // O importador PostgreSQL preservado da origem SIAPS espera a primeira linha
   // de dados a partir da linha 19. O fixture reproduz esse layout oficial.
   const metadata = Array.from({ length: 17 }, (_, index) => [
-    index === 0 ? "Competência 12/2098" : "",
+    index === 0 ? `Competência ${competency}` : "",
   ]);
   const row = [
     "9991001",
