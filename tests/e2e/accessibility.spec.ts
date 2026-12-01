@@ -178,7 +178,7 @@ test.describe("teclado e gerenciamento de foco", () => {
   test("mantém o foco nos filtros após atualizar a URL", async ({ page }) => {
     await signIn(page, "gestao");
     await page.goto(
-      "/sistema/gestao?inicio=2099-01&fim=2099-01&distrito=all&ubs=all&equipe=all",
+      "/sistema/gestao?inicio=2026-01&fim=2026-01&distrito=all&ubs=all&equipe=all",
     );
 
     // Seletores de UBS e equipe ficam em "Mais filtros" no layout novo.

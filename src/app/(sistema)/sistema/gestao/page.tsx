@@ -28,6 +28,7 @@ import {
 import { requireDashboardAccess } from "@/lib/auth/guards";
 import { enforceRouteGuard } from "@/lib/auth/route-guard";
 import { createClient } from "@/lib/supabase/server";
+import { competencyError } from "@/lib/siaps/competency-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -237,7 +238,7 @@ export default async function ManagementDashboard({
   const establishmentMap = new Map(establishments.map((item) => [item.id, item]));
   const teamMap = new Map(teams.map((item) => [item.id, item]));
 
-  const competencies = [...new Set(facts.map((fact) => fact.competency.slice(0, 7)))].sort();
+  const competencies = [...new Set(facts.map((fact) => fact.competency.slice(0, 7)))].filter(month => !competencyError(`${month}-01`)).sort();
   const filters = normalizeDashboardPeriodFilters({
     competencies,
     facts,
