@@ -234,10 +234,20 @@ test("barra lateral compartilha a única rolagem do documento", async ({ page })
     await expect.poll(() => page.evaluate(() =>
       document.scrollingElement!.scrollHeight - window.innerHeight
     )).toBeGreaterThan(1000);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await sidebar.locator("nav").hover();
-    await page.mouse.wheel(0, 360);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // Posicionar o cursor sobre um link realmente visível, não no centro
+    // geométrico do nav, que pode estar fora da área útil em viewport baixo.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const link = sidebar.getByRole("link", { name: "Indicadores", exact: true });
+    await expect(link).toBeInViewport();
+    await link.hover();
+    // Repetir o gesto real se o compositor ainda não estiver pronto.
+    // Não simular scroll via JS: a roda sobre o menu deve mover o documento.
+    await expect.poll(async () => {
+      const y = await page.evaluate(() => window.scrollY);
+      if (y === 0) await page.mouse.wheel(0, 360);
+      return page.evaluate(() => window.scrollY);
+    }, { timeout: 8000, intervals: [250, 500, 1000] }).toBeGreaterThan(0);
     // A coluna é estrutural; seu background pode acompanhar a grade, mas
     // os links devem ficar no viewport com scrollTop próprio zerado.
     await expect(sidebar.locator(".management-sidebar-content")).toBeInViewport();

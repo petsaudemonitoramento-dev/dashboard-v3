@@ -9,7 +9,7 @@ const initialProfileFormState: ProfileFormState = { ok: false, message: "", name
 
 function SubmitButton() {
   const { pending } = useFormStatus();
-  return <button className="management-profile-save" disabled={pending} type="submit">
+  return <button className="management-profile-save" disabled={pending} aria-busy={pending} type="submit">
     {pending ? "Salvando…" : "Salvar nome"}
   </button>;
 }

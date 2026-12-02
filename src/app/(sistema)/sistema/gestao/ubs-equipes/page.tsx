@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnalysisLink } from "@/components/dashboard/analysis-link";
 import { Building2, Search, Users } from "lucide-react";
 
 import { classifyC3 } from "@/lib/analytics/c3";
@@ -196,14 +197,14 @@ export default async function EstablishmentsTeamsPage({
                   <td>{formatInteger(item.denominator)}</td>
                   <td><strong>{formatC3(item.c3)}</strong></td>
                   <td><span className="module-classification">{item.classification}</span></td>
-                  <td><Link className="module-detail-link" href={managementDashboardHref({
+                  <td><AnalysisLink href={managementDashboardHref({
                     ...dashboardPeriod,
                     district: item.districtId === null ? "unknown" : String(item.districtId),
                     establishmentId: item.id,
                     teamId: "all",
                     classification: "all",
                     query: "",
-                  })}>Abrir análise</Link></td>
+                  })} /></td>
                 </tr>
               ))}
             </tbody>
@@ -228,14 +229,14 @@ export default async function EstablishmentsTeamsPage({
                   <td>{formatInteger(item.denominator)}</td>
                   <td><strong>{formatC3(item.c3)}</strong></td>
                   <td><span className="module-classification">{item.classification}</span></td>
-                  <td><Link className="module-detail-link" href={managementDashboardHref({
+                  <td><AnalysisLink href={managementDashboardHref({
                     ...dashboardPeriod,
                     district: item.districtId === null ? "unknown" : String(item.districtId),
                     establishmentId: item.establishment?.id ?? "all",
                     teamId: item.id,
                     classification: "all",
                     query: "",
-                  })}>Abrir análise</Link></td>
+                  })} /></td>
                 </tr>
               ))}
             </tbody>

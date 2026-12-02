@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import type { EChartsOption } from "echarts";
 import { MAE_CHART_COLORS } from "@/lib/design/mae-brand";
 
@@ -32,6 +33,7 @@ export function MaeChart({ option, ariaLabel, accessibleData, drilldown, compone
   height?: number;
 }) {
   const router = useRouter();
+  const [navigating, startNavigation] = useTransition();
   const hasDescriptions = accessibleData.some((item) => item.description);
   const hasDrilldown = accessibleData.some((item) => item.href);
   const resolved: EChartsOption = componentDescriptions ? {
@@ -66,13 +68,14 @@ export function MaeChart({ option, ariaLabel, accessibleData, drilldown, compone
           style={{ height, width: "100%" }}
           onEvents={drilldown ? { click: (event: ChartClick) => {
             const href = event.name ? drilldown[event.name] : undefined;
-            if (href) router.push(href);
+            if (href && !navigating) startNavigation(() => router.push(href));
           } } : undefined}
         />
         {centerLabel ? (
           <span className="mae-chart-center-label" aria-hidden="true">{centerLabel}</span>
         ) : null}
       </div>
+      <p role="status" aria-live="polite" className={navigating ? "interaction-operation-status" : "sr-only"}>{navigating ? "Abrindo detalhamento…" : ""}</p>
       <details className="mt-3 rounded-xl border border-slate-300 bg-slate-50 p-3">
         <summary className="cursor-pointer font-bold text-sky-800">Ver dados do gráfico</summary>
         <div aria-label={`Dados de ${ariaLabel}`} className="table-scroll mt-3" role="region" tabIndex={0}>

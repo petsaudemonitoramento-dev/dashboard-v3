@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
   BarChart3, Bell, Building2, ChevronDown, DatabaseZap,
@@ -42,6 +43,11 @@ function initialsFromName(name: string, email: string) {
   const local = email.split("@")[0] ?? "";
   const emailParts = local.split(/[._-]+/).filter(Boolean);
   return emailParts.length > 1 ? (emailParts[0][0] + emailParts[1][0]).toUpperCase() : local.slice(0, 2).toUpperCase() || "GM";
+}
+
+function SignOutButton() {
+  const { pending } = useFormStatus();
+  return <button type="submit" aria-busy={pending} disabled={pending}><LogOut className="size-4" /> {pending ? "Saindo…" : "Sair"}</button>;
 }
 
 export function ManagementShell({ children, email, role, userId, displayName, notices, noticesUnavailable }: Props) {
@@ -212,7 +218,7 @@ export function ManagementShell({ children, email, role, userId, displayName, no
               <strong>{roleLabel.toUpperCase()}</strong>
               <p>{email}</p>
               <Link href="/sistema/perfil" onClick={closeAfterNavigation} className="management-profile-link"><UserRound className="size-4" /> Editar perfil e configurações</Link>
-              <form action={signOutAction}><button type="submit"><LogOut className="size-4" /> Sair</button></form>
+              <form action={signOutAction}><SignOutButton /></form>
             </div>
           </details>
         </div>

@@ -10,6 +10,8 @@ import "./auth-reference-fidelity.css";
 import "./postlogin-identity.css";
 import "./postlogin-readability.css";
 import "./postlogin-header-fidelity.css";
+import "./interaction-feedback.css";
+import { InteractionFeedback } from "@/components/interaction-feedback";
 
 export const metadata: Metadata = {
   applicationName: "MAE APS",
@@ -36,7 +38,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body><InteractionFeedback />{children}</body>
     </html>
   );
 }

@@ -12,6 +12,7 @@ function DeleteButton() {
     <button
       className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
       disabled={pending}
+      aria-busy={pending}
       type="submit"
     >
       <Trash2 aria-hidden="true" className="size-4" />

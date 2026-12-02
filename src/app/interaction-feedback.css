@@ -1,0 +1,17 @@
+/* Same immediate acknowledgement as Gestário APS. Not a success indicator. */
+:where(button,a[href],summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],label[for],label:has(input[type="checkbox"],input[type="radio"],input[type="file"]),[data-click-feedback]):not(:disabled):not([aria-disabled="true"]):not([inert] *):not(label:has(:disabled)) {
+  -webkit-tap-highlight-color: rgba(99, 76, 161, .14);
+}
+:where(button,a[href],summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],label[for],label:has(input[type="checkbox"],input[type="radio"],input[type="file"]),[data-click-feedback]):not(:disabled):not([aria-disabled="true"]):not([inert] *):not(label:has(:disabled)):active,
+[data-press-feedback="true"]:not(:disabled):not([aria-disabled="true"]):not([inert] *):not(label:has(:disabled)) {
+  filter: brightness(.88) saturate(1.06) !important;
+}
+:where(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"])[aria-busy="true"] { cursor: progress; }
+.interaction-operation-status { display: flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  [data-press-feedback="true"] { transition: none !important; }
+  .interaction-operation-status .animate-spin { animation: none; }
+}
+@media print {
+  .interaction-operation-status { display: none !important; }
+}
