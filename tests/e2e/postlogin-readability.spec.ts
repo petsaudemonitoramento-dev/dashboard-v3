@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./support/auth";
+import { MAE_APS_VERSION } from "../../src/lib/app-version";
 
 test("legendas pós-login maiores sem alterar estrutura dos seis KPIs nem filtros", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
@@ -9,7 +10,7 @@ test("legendas pós-login maiores sem alterar estrutura dos seis KPIs nem filtro
   const nav = shell.locator(".management-sidebar");
   const cards = shell.locator(".dashboard-kpi");
   await expect(cards).toHaveCount(6);
-  await expect(shell.locator(".management-footer")).toContainText("MAE APS · PET Saúde UFCG · v1.3.0");
+  await expect(shell.locator(".management-footer")).toContainText(`MAE APS · PET Saúde UFCG · v${MAE_APS_VERSION}`);
   await expect(nav.locator("nav a").first()).toHaveCSS("font-size", "16.64px");
   await expect(shell.locator(".dashboard-kpi-title").first()).toHaveCSS("font-size", "15.04px");
   await expect(shell.locator(".dashboard-kpi-description").first()).toHaveCSS("font-size", "14.72px");
