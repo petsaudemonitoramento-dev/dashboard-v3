@@ -28,7 +28,7 @@ import {
 import { requireDashboardAccess } from "@/lib/auth/guards";
 import { enforceRouteGuard } from "@/lib/auth/route-guard";
 import { createClient } from "@/lib/supabase/server";
-import { competencyError } from "@/lib/siaps/competency-dates";
+import { competencyError, resolvePrivateNotesPeriod } from "@/lib/siaps/competency-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -213,7 +213,7 @@ export default async function ManagementDashboard({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [facts, districtsResult, establishmentsResult, teamsResult, importsResult] = await Promise.all([
+  const [facts, districtsResult, establishmentsResult, teamsResult, importsResult, authResult] = await Promise.all([
     fetchFacts(supabase),
     supabase.schema("core").from("districts").select("id, name").eq("active", true).order("name"),
     supabase.schema("core").from("establishments").select("id, cnes, name").eq("active", true).order("name"),
@@ -224,7 +224,13 @@ export default async function ManagementDashboard({
       .select("id, filename, competency, status, rows_total, uploaded_at")
       .order("uploaded_at", { ascending: false })
       .limit(5),
+    supabase.auth.getUser(),
   ]);
+  // Metadata is used only for presentation, never for authorization.
+  const metadata = authResult.data.user?.user_metadata;
+  const preferredName = [metadata?.display_name, metadata?.full_name, metadata?.name]
+    .find((value): value is string => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 80);
+  const greetingName = preferredName?.trim().split(/\s+/)[0] ?? "Gestão de Saúde";
 
   if (districtsResult.error || establishmentsResult.error || teamsResult.error || importsResult.error) {
     throw new Error("Não foi possível carregar as informações consolidadas do Dashboard.");
@@ -579,11 +585,13 @@ export default async function ManagementDashboard({
 
   // Anotações nunca chegam de terceiros: a chave é o usuário autenticado,
   // e a autorização de SELECT também é garantida por RLS no banco.
+  const noteScope = resolvePrivateNotesPeriod(start, end);
+  const notesPeriod = { ...noteScope, label: noteScope.isFallback ? longMonthLabel(noteScope.start) : heroPeriod };
   const notesResult = await supabase.schema("app").from("management_private_note_entries")
     .select("id,body,created_at,updated_at")
     .eq("user_id", profile.userId)
-    .eq("period_start", `${start}-01`)
-    .eq("period_end", `${end}-01`)
+    .eq("period_start", `${notesPeriod.start}-01`)
+    .eq("period_end", `${notesPeriod.end}-01`)
     .order("created_at", { ascending: false });
   const notesAvailable = !notesResult.error;
   const initialNotes = notesResult.data ?? [];
@@ -641,7 +649,7 @@ export default async function ManagementDashboard({
     <div className="management-dashboard">
       <section className="dashboard-welcome">
         <div>
-          <h1>Olá, Gestão de Saúde</h1>
+          <h1>Olá, {greetingName}</h1>
           <p>Área de análise consolidada dos dados do SIAPS sobre o cuidado na gestação.</p>
         </div>
         <div className="dashboard-date-block">
@@ -1009,7 +1017,7 @@ export default async function ManagementDashboard({
           )}
         </article>
 
-        <ManagementReportAndNotes key={`${start}:${end}`} data={report} initialNotes={initialNotes} notesAvailable={notesAvailable} />
+        <ManagementReportAndNotes key={`${notesPeriod.start}:${notesPeriod.end}:${start}:${end}`} data={report} initialNotes={initialNotes} notesAvailable={notesAvailable} notesPeriod={notesPeriod} />
       </section>
 
     </div>
