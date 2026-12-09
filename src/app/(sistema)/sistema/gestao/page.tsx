@@ -28,7 +28,7 @@ import {
 import { requireDashboardAccess } from "@/lib/auth/guards";
 import { enforceRouteGuard } from "@/lib/auth/route-guard";
 import { createClient } from "@/lib/supabase/server";
-import { competencyError } from "@/lib/siaps/competency-dates";
+import { competencyError, resolvePrivateNotesPeriod } from "@/lib/siaps/competency-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -585,11 +585,13 @@ export default async function ManagementDashboard({
 
   // Anotações nunca chegam de terceiros: a chave é o usuário autenticado,
   // e a autorização de SELECT também é garantida por RLS no banco.
+  const noteScope = resolvePrivateNotesPeriod(start, end);
+  const notesPeriod = { ...noteScope, label: noteScope.isFallback ? longMonthLabel(noteScope.start) : heroPeriod };
   const notesResult = await supabase.schema("app").from("management_private_note_entries")
     .select("id,body,created_at,updated_at")
     .eq("user_id", profile.userId)
-    .eq("period_start", `${start}-01`)
-    .eq("period_end", `${end}-01`)
+    .eq("period_start", `${notesPeriod.start}-01`)
+    .eq("period_end", `${notesPeriod.end}-01`)
     .order("created_at", { ascending: false });
   const notesAvailable = !notesResult.error;
   const initialNotes = notesResult.data ?? [];
@@ -1015,7 +1017,7 @@ export default async function ManagementDashboard({
           )}
         </article>
 
-        <ManagementReportAndNotes key={`${start}:${end}`} data={report} initialNotes={initialNotes} notesAvailable={notesAvailable} />
+        <ManagementReportAndNotes key={`${notesPeriod.start}:${notesPeriod.end}:${start}:${end}`} data={report} initialNotes={initialNotes} notesAvailable={notesAvailable} notesPeriod={notesPeriod} />
       </section>
 
     </div>
