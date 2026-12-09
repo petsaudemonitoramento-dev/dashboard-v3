@@ -18,3 +18,10 @@ export function isHistoricalCompetency(value: string, now = new Date()): boolean
 export function validReportPeriod(start: string, end: string, now = new Date()): boolean {
   return !competencyError(`${start}-01`, now) && !competencyError(`${end}-01`, now) && start <= end;
 }
+
+// O diário continua disponível mesmo antes da primeira importação.
+export function resolvePrivateNotesPeriod(start: string, end: string, now = new Date()) {
+  if (validReportPeriod(start, end, now)) return { start, end, isFallback: false };
+  const month = currentCompetency(now).slice(0, 7);
+  return { start: month, end: month, isFallback: true };
+}
