@@ -121,11 +121,12 @@ function ReportBody({ data, notes }: { data: ManagementReportData; notes: string
 }
 
 export function ManagementReportAndNotes({
-  data, initialNotes, notesAvailable,
+  data, initialNotes, notesAvailable, notesPeriod,
 }: {
   data: ManagementReportData;
   initialNotes: PrivateNote[];
   notesAvailable: boolean;
+  notesPeriod: { start: string; end: string; label: string; isFallback: boolean };
 }) {
   const [notes, setNotes] = useState(initialNotes);
   const [note, setNote] = useState("");
@@ -142,8 +143,8 @@ export function ManagementReportAndNotes({
     if (!notesAvailable || pending) return;
     if (operation === "delete" && !window.confirm("Excluir esta anotação?")) return;
     const form = new FormData();
-    form.set("period_start", data.periodStart);
-    form.set("period_end", data.periodEnd);
+    form.set("period_start", notesPeriod.start);
+    form.set("period_end", notesPeriod.end);
     form.set("operation", operation);
     if (id) form.set("id", id);
     form.set("body", operation === "delete" ? "" : note);
@@ -207,7 +208,7 @@ export function ManagementReportAndNotes({
           <div><span>Anotações da Gestão</span><h2>Minhas anotações</h2><p>Registre observações e oportunidades de melhoria para futuras consultas.</p></div>
           <StickyNote className="size-6" aria-hidden="true" />
         </div>
-        <label htmlFor="management-private-note">{editing ? "Editar anotação" : "Nova anotação"} · {data.period} — visível apenas nesta conta</label>
+        <label htmlFor="management-private-note">{editing ? "Editar anotação" : "Nova anotação"} · {notesPeriod.label} — visível apenas nesta conta</label>
         <textarea
           id="management-private-note"
           autoComplete="off"
@@ -222,7 +223,7 @@ export function ManagementReportAndNotes({
           <small>Não registre nomes nem informações identificáveis de pacientes. {note.length}/2000 caracteres</small>
           <div>
             <button type="button" onClick={() => { setNote(""); setEditing(null); setStatus(""); }} disabled={!notesAvailable || pending}>{editing ? "Cancelar edição" : "Limpar campo"}</button>
-            <button type="button" className="management-notes-save" aria-busy={pending} onClick={() => update(editing ? "update" : "create", editing ?? undefined)} disabled={!notesAvailable || pending || !note.trim() || !validReportPeriod(data.periodStart, data.periodEnd)}><Save className="size-4" /> {pending ? "Salvando..." : editing ? "Salvar edição" : "Salvar anotação"}</button>
+            <button type="button" className="management-notes-save" aria-busy={pending} onClick={() => update(editing ? "update" : "create", editing ?? undefined)} disabled={!notesAvailable || pending || !note.trim() || !validReportPeriod(notesPeriod.start, notesPeriod.end)}><Save className="size-4" /> {pending ? "Salvando..." : editing ? "Salvar edição" : "Salvar anotação"}</button>
           </div>
         </div>
         <p role="status" aria-live="polite" className="management-notes-message">
@@ -230,7 +231,7 @@ export function ManagementReportAndNotes({
         </p>
         <section aria-label="Histórico de anotações" style={{ borderTop: "1px solid #ded7e8", paddingTop: 12, marginTop: 8 }}>
           <h3>Histórico de anotações · {notes.length}</h3>
-          <small>Os registros seguem o intervalo selecionado nos filtros acima.</small>
+          <small>{notesPeriod.isFallback ? "Sem período de análise disponível: as anotações são registradas no mês atual. Para consultá-las após importar dados, selecione este mesmo mês." : "Os registros seguem o intervalo selecionado nos filtros acima."}</small>
           {notesAvailable && notes.length === 0 && <p>Nenhuma anotação registrada neste período.</p>}
           <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
             {notes.map((entry) => <article key={entry.id} style={{ border: "1px solid #ded7e8", borderRadius: 10, padding: 12 }}>
